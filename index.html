@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audio Converter – FLAC ⇄ WAV, MP3, OGG, AAC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.7/dist/ffmpeg.min.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-900 p-8">
+  <h1 class="text-3xl font-bold mb-4">Audio Converter</h1>
+  <p class="mb-6">Konversi file audio langsung di browser — tanpa upload ke server!</p>
+  <input type="file" id="fileInput" accept="audio/*" multiple />
+  <select id="format" class="border p-2 ml-2">
+    <option value="wav">WAV</option>
+    <option value="mp3">MP3</option>
+    <option value="ogg">OGG</option>
+    <option value="aac">AAC</option>
+    <option value="flac">FLAC</option>
+  </select>
+  <button id="convertBtn" class="bg-blue-600 text-white px-4 py-2 rounded ml-2">Convert</button>
+  <div id="output" class="mt-6"></div>
+  <script>
+    const { createFFmpeg, fetchFile } = FFmpeg;
+    const ffmpeg = createFFmpeg({ log: true });
+    const btn = document.getElementById("convertBtn");
+    const fileInput = document.getElementById("fileInput");
+    const output = document.getElementById("output");
+
+    btn.onclick = async () => {
+      if (!fileInput.files.length) return alert("Pilih file dulu!");
+      await ffmpeg.load();
+      const fmt = document.getElementById("format").value;
+      output.innerHTML = "Mengonversi...";
+      for (const file of fileInput.files) {
+        const inName = file.name;
+        const outName = inName.replace(/\.[^/.]+$/, "") + "." + fmt;
+        ffmpeg.FS("writeFile", inName, await fetchFile(file));
+        await ffmpeg.run("-i", inName, outName);
+        const data = ffmpeg.FS("readFile", outName);
+        const url = URL.createObjectURL(new Blob([data.buffer]));
+        const a = document.createElement("a");
+        a.href = url; a.download = outName;
+        a.textContent = "Unduh " + outName;
+        output.appendChild(document.createElement("br"));
+        output.appendChild(a);
+      }
+      output.insertAdjacentHTML("afterbegin", "<p>Selesai ✅</p>");
+    };
+  </script>
+</body>
+</html>
